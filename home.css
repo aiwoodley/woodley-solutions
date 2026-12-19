@@ -202,3 +202,4 @@ h1,h2,h3,p{margin:0}
   .brands__row img{max-height:28px;max-width:110px}
   .brands__row img[alt="Miami Heat"],.brands__row img[alt="Florida State University"]{max-height:36px}
 }
+.ts-slot{margin:18px 0 4px;min-height:65px}

@@ -1,85 +1,51 @@
 # Woodley Solutions — Website
 
-**Current version (Oct 2026):** local web services site. Free Digital Footprint Audit intake
-(`/#contact`, Netlify Form `audit-request`) and client onboarding (`/start/`, Netlify Form
-`client-onboarding`). Submissions are emailed to info@woodleysolutions.tech and visible in
-Netlify → Forms. The previous home-network site is preserved at git tag `v1-networking-site`;
-its functions and PDF asset are still deployed but unlinked.
+woodleysolutions.tech: the marketing site, a spam-protected intake, and a private
+admin for leads, clients and invoices (invoices are issued by **Woodley Web Services LLC**).
 
-Deploy (site is not Git-linked): `netlify deploy --prod --dir . --functions netlify/functions --site 4bf371a6-c5cb-488a-9881-c554c14e32a8`
+| Path | What it is |
+| --- | --- |
+| `/` and `/start/` | Public site. The `inquiry` and `client-onboarding` forms post to `/api/intake`. |
+| `/admin/` | Admin (Netlify Identity login, invite only, plus the `ADMIN_EMAILS` allow-list). |
+| `/invoice/?t=…` | Private client invoice link: view, print/PDF, pay by Stripe or Zelle. |
+| `netlify/functions/intake.js` | Checks the honeypot and Cloudflare Turnstile server-side, saves to `inquiries`, emails a confirmation and a team alert. |
+| `netlify/functions/admin.js` | Admin API (`/api/admin/*`). Every request re-checks the login and the allow-list; every change goes to `audit_log`. |
+| `netlify/functions/invoice.js` | Public invoice data and Stripe Checkout for the balance due. |
+| `netlify/functions/stripe-webhook.js` | Marks invoices paid from `checkout.session.completed` (idempotent). |
+| `supabase/migrations/20261219_admin_invoicing.sql` | Admin tables. Run once in the Supabase SQL editor. |
 
----
+Forms no longer use Netlify Forms; submissions live in Supabase and show up in `/admin/#/inquiries`.
 
-# Woodley Solutions — Landing Page
+### Setup checklist
 
-Lead-capture landing page for **Woodley Solutions**. Cinematic dark landing
-page + PDF lead magnet + returning-visitor personalization + booking
-pipeline, deployed on:
+1. Supabase SQL editor: run `supabase/migrations/20261219_admin_invoicing.sql`.
+2. Cloudflare: create a Turnstile widget for the site's hostnames. Set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Netlify.
+3. Netlify → Identity: enable it, set registration to **Invite only**, invite the admins. Set `ADMIN_EMAILS` to the same emails.
+4. Set `INQUIRY_NOTIFY_EMAIL` and `REPLY_TO_EMAIL`. (See `.env.example` for everything.)
+5. Stripe (Woodley Web Services LLC account): set `STRIPE_SECRET_KEY`, add a webhook for `/api/stripe-webhook` on `checkout.session.completed`, set `STRIPE_WEBHOOK_SECRET`.
+6. Sign in at `/admin/`, open **Settings** and fill in the invoice address, billing email and Zelle email or phone.
 
-- **Netlify** — static site hosting + serverless Functions (`netlify/functions/`)
-- **Supabase** — Postgres database (leads, newsletter subscribers, bookings, orders)
-- **Resend** — transactional email (guide delivery, booking notifications, receipts)
-- **Stripe** — one-time payment checkout for the premium guide
-- **GoDaddy** — DNS for `woodleysolutions.tech`
+Without `TURNSTILE_SECRET_KEY` the forms refuse every submission (fail closed). On deploy previews you can use Cloudflare's always-pass test keys listed in `.env.example`.
 
-## Local development
+### Tests
 
 ```bash
 npm install
-netlify dev
+node --test tests/functions.test.js     # functions against an in-memory database
+node tests/local-server.js 8888         # click through the site + admin locally (fake login: see the file)
 ```
 
-`netlify dev` serves `index.html`/`style.css`/`script.js` statically and runs
-the functions in `netlify/functions/` locally, proxying `/api/*` per the
-redirects in `netlify.toml`. It reads environment variables from a local
-`.env` file (copy `.env.example` — never commit the filled-in version) or
-from `netlify env:import`.
 
-## Environment variables (set in Netlify: Site settings → Environment variables)
+### Deploys
 
-See `.env.example` for the full list. Required per provider:
+The Netlify site builds from this repo once it is connected (Netlify → Site configuration → Build & deploy → Link repository). There is no build step: `publish = "."`.
 
-- **Supabase**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (service role —
-  server-side only, never shipped to the browser)
-- **Resend**: `RESEND_API_KEY`, `RESEND_FROM`, `BOOKING_NOTIFY_EMAIL`
-- **Stripe**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
-- **Site**: `SITE_URL` (used to build absolute links in emails/checkout redirects)
-
-## Database schema
-
-Run `supabase/schema.sql` in the Supabase SQL editor (or `supabase db push`
-once the project is linked) before the functions can write anything. Tables:
-`leads`, `newsletter_subscribers`, `bookings`, `orders`. RLS is enabled with
-no anon policies — the public site never talks to Supabase directly, only
-through the service-role-authenticated Netlify Functions.
-
-## Stripe webhook
-
-After the first deploy, add a webhook endpoint in the Stripe dashboard
-pointing at `https://<your-domain>/api/stripe-webhook`, subscribed to
-`checkout.session.completed`. Copy the signing secret into
-`STRIPE_WEBHOOK_SECRET`.
-
-## Resend domain verification
+### Resend domain verification
 
 Add `woodleysolutions.tech` in the Resend dashboard and add the DKIM/SPF/
 tracking DNS records it gives you to the GoDaddy DNS zone — required before
 `RESEND_FROM` can send as `info@woodleysolutions.tech` instead of a
 resend.dev sandbox address.
 
-## The PDF lead magnet
 
-`assets/woodley-solutions-home-network-starter-stack.pdf` is the real Guide 1
-of 4 in the Home Network Series ("The Complete Home Network Starter Stack").
-`guide_content.md` / `build_pdf_spec.py` / `guide_spec.json` are leftover
-tooling from an earlier draft-generation pass and are not what's currently
-served — kept only as a reference workflow for authoring future guides in
-the series (2: NAS/Jellyfin, 3: local AI, 4: self-hosted video/security).
-
-## Personalization
-
-`script.js` tracks per-browser engagement (localStorage) — which sections a
-visitor dwelt on and which CTAs they clicked — and rewrites the hero
-headline/subhead/CTA on their next visit toward whichever service (security,
-connectivity, monitoring) or the guide they showed the most interest in.
-This is per-browser, not per-person (no cross-device identity).
+The pre-October home-network site is preserved at git tag `v1-networking-site`.

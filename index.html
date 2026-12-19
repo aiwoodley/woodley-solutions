@@ -136,7 +136,7 @@
     <p>One minute. You'll get a confirmation email right away and a reply from us within one business day.</p>
   </div>
 
-  <form class="form" id="start-form" name="inquiry" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="company_website" novalidate>
+  <form class="form" id="start-form" name="inquiry" method="POST" action="/api/intake" novalidate>
     <input type="hidden" name="form-name" value="inquiry">
     <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
     <fieldset class="needs">
@@ -156,6 +156,7 @@
       <label class="full">Anything we should know? <span class="opt">optional</span><textarea name="notes" rows="3"></textarea></label>
     </div>
     <label class="consent"><input type="checkbox" name="consent" value="yes" required> OK to email me about this request. No marketing lists.</label>
+    <div class="ts-slot" data-theme="dark"></div>
     <div class="form__foot"><button type="submit" class="btn btn--light">Send</button><span>Free. No obligation.</span></div>
     <div class="form-status" role="status" aria-live="polite"></div>
   </form>

@@ -367,3 +367,4 @@ footer .legal{margin-top:48px;padding-top:20px;border-top:1px solid rgba(246,241
 .need input:checked + span{background:var(--ink);border-color:var(--ink);color:var(--paper);}
 .need input:focus-visible + span{outline:2px solid var(--brass);outline-offset:3px;}
 @media (max-width:480px){.need{flex:1 1 calc(50% - 10px);}.need span{width:100%;justify-content:center;text-align:center;}}
+.ts-slot{margin:18px 0 4px;min-height:65px;}
