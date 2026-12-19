@@ -3,29 +3,27 @@
   functions = "netlify/functions"
   command = "true"
 
+[functions]
+  node_bundler = "esbuild"
+
 [[redirects]]
   from = "/onboarding"
   to = "/start/"
   status = 301
 
 [[redirects]]
-  from = "/api/lead"
-  to = "/.netlify/functions/lead"
+  from = "/api/intake"
+  to = "/.netlify/functions/intake"
   status = 200
 
 [[redirects]]
-  from = "/api/newsletter"
-  to = "/.netlify/functions/newsletter"
+  from = "/api/admin/*"
+  to = "/.netlify/functions/admin/:splat"
   status = 200
 
 [[redirects]]
-  from = "/api/booking"
-  to = "/.netlify/functions/booking"
-  status = 200
-
-[[redirects]]
-  from = "/api/checkout"
-  to = "/.netlify/functions/checkout"
+  from = "/api/invoice"
+  to = "/.netlify/functions/invoice"
   status = 200
 
 [[redirects]]
@@ -39,3 +37,21 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+
+# Admin: only our own scripts and styles; nothing cached; never indexed.
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+
+# Client invoice links: same lockdown, plus the Stripe redirect.
+[[headers]]
+  for = "/invoice/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://checkout.stripe.com"
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"

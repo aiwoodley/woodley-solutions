@@ -2,10 +2,11 @@
   "name": "woodley-solutions-landing-page",
   "version": "1.0.0",
   "private": true,
-  "description": "Woodley Solutions \u2014 cinematic lead-capture landing page, PDF lead magnet, personalization engine, and lead/newsletter/booking pipeline. Deployed on Netlify (static site + Functions), Supabase (data), Resend (email), Stripe (payments).",
+  "description": "woodleysolutions.tech: marketing site, Turnstile-protected intake, and admin invoicing (Netlify static site + Functions, Supabase, Resend, Stripe).",
   "scripts": {
     "dev": "netlify dev",
-    "build:pdf": "python3 build_pdf_spec.py"
+    "build:pdf": "python3 build_pdf_spec.py",
+    "test": "node --test tests/functions.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

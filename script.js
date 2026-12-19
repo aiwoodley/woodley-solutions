@@ -1,6 +1,46 @@
-// Woodley Solutions — audit request + client onboarding forms (Netlify Forms).
+// Woodley Solutions — inquiry + client onboarding forms.
+// Both post to /api/intake, which checks the honeypot and the Cloudflare
+// Turnstile token on the server before saving anything.
 (function () {
   "use strict";
+
+  // Netlify Identity invite / password-reset links land on the home page.
+  // Send them to the admin page, which finishes the flow.
+  if (/(invite_token|recovery_token|confirmation_token)=/.test(location.hash) && location.pathname.indexOf("/admin") !== 0) {
+    location.replace("/admin/" + location.hash);
+    return;
+  }
+
+  // ---- Turnstile: load once, render one widget per form.
+  var tsReady = null;
+  function loadTurnstile() {
+    if (tsReady) return tsReady;
+    tsReady = fetch("/api/intake", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (cfg) {
+        if (!cfg.siteKey) throw new Error("no site key");
+        return new Promise(function (resolve, reject) {
+          window.__tsLoaded = function () { resolve(cfg.siteKey); };
+          var s = document.createElement("script");
+          s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsLoaded";
+          s.async = true; s.defer = true;
+          s.onerror = function () { reject(new Error("turnstile script failed")); };
+          document.head.appendChild(s);
+        });
+      });
+    return tsReady;
+  }
+  function renderWidget(form) {
+    var slot = form.querySelector(".ts-slot");
+    if (!slot) return Promise.resolve(null);
+    return loadTurnstile().then(function (siteKey) {
+      return window.turnstile.render(slot, {
+        sitekey: siteKey,
+        theme: slot.getAttribute("data-theme") || "auto",
+        action: form.getAttribute("name") || "form"
+      });
+    });
+  }
 
   function validate(form) {
     var firstBad = null;
@@ -24,6 +64,10 @@
     var label = btn.textContent;
     var onboarding = form.id === "onboard-form";
     var homepage = form.id === "start-form";
+    var widgetId = null;
+    renderWidget(form)
+      .then(function (id) { widgetId = id; })
+      .catch(function () { /* handled at submit time */ });
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -41,13 +85,20 @@
       }
       var fd = new FormData(form);
       fd.delete("goal_opt");
+      if (!fd.get("cf-turnstile-response")) {
+        status.className = "form-status err";
+        status.textContent = widgetId === null
+          ? "The spam check didn't load. Refresh the page and try again."
+          : "Please wait a moment for the spam check to finish, then press send again.";
+        return;
+      }
       var body = new URLSearchParams(fd).toString();
 
       btn.disabled = true;
       btn.textContent = "Sending…";
-      fetch("/", {
+      fetch(form.getAttribute("action") || "/api/intake", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
         body: body
       })
         .then(function (r) {
@@ -62,6 +113,8 @@
           status.scrollIntoView({ behavior: "smooth", block: "center" });
         })
         .catch(function () {
+          // Turnstile tokens work once, so get a fresh one for the retry.
+          if (widgetId !== null && window.turnstile) window.turnstile.reset(widgetId);
           btn.disabled = false;
           btn.textContent = label;
           status.className = "form-status err";

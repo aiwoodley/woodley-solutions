@@ -31,7 +31,7 @@
 
 <section style="padding:20px 0 104px">
   <div class="wrap" style="max-width:860px">
-    <form class="form-card" id="onboard-form" name="client-onboarding" method="POST" action="/thanks/" data-netlify="true" netlify-honeypot="company_website" style="max-width:none" novalidate>
+    <form class="form-card" id="onboard-form" name="client-onboarding" method="POST" action="/api/intake" style="max-width:none" novalidate>
       <input type="hidden" name="form-name" value="client-onboarding">
       <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -137,6 +137,7 @@
         </div>
       </div>
 
+      <div class="ts-slot" data-theme="light"></div>
       <div class="form-actions"><button type="submit" class="btn btn-primary">Submit onboarding <span class="arrow" aria-hidden="true">→</span></button><p class="small">We reply within one business day.</p></div>
       <div class="form-status" role="status" aria-live="polite"></div>
     </form>
